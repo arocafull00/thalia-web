@@ -5,7 +5,9 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 
+import type { AppointmentAiDraft } from "@/components/appointments/appointment-ai-types";
 import type { AppointmentPatientOption } from "@/components/appointments/components/appointment-create-form";
+import { APPOINTMENT_AI_COPY } from "@/copy/appointment-ai-copy";
 import { APPOINTMENT_CREATE_COPY } from "@/copy/appointment-create-copy";
 import { getAppointments } from "@/dal/appointments.dal";
 import {
@@ -80,6 +82,7 @@ function createDefaultValues(
   initialStartsAt?: Date | null,
   initialPatientId?: string | null,
   timezone = "Europe/Madrid",
+  initialAiDraft?: AppointmentAiDraft | null,
 ): AppointmentFormValues {
   if (appointment) {
     return {
@@ -90,6 +93,20 @@ function createDefaultValues(
         .map((entry) => entry.treatment?.id)
         .filter((id): id is string => Boolean(id)),
       notes: appointment.notes ?? "",
+    };
+  }
+
+  if (initialAiDraft) {
+    const startsAt = initialAiDraft.date
+      ? new Date(`${initialAiDraft.date}T${initialAiDraft.time ?? "00:00"}:00`)
+      : null;
+
+    return {
+      patientId: initialAiDraft.patientId ?? "",
+      employeeId: initialAiDraft.employeeId ?? "",
+      startsAt,
+      treatmentIds: initialAiDraft.treatmentIds,
+      notes: "",
     };
   }
 
@@ -107,6 +124,7 @@ export function useAppointmentCreateDialog(
   appointment?: AppointmentWithRelations | null,
   initialStartsAt?: Date | null,
   initialPatientId?: string | null,
+  initialAiDraft?: AppointmentAiDraft | null,
 ) {
   const clinicId = useClinicId();
   const activeClinicTimezone = useActiveClinicTimezone();
@@ -117,6 +135,9 @@ export function useAppointmentCreateDialog(
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slotSearchMode, setSlotSearchMode] = useState<SlotSearchMode>("asap");
   const [invalidLocalTime, setInvalidLocalTime] = useState(false);
+  const [timeSpecified, setTimeSpecified] = useState(
+    () => !initialAiDraft || Boolean(initialAiDraft.time),
+  );
   const { mutate, isPending: isCreating } = useCreateAppointment();
   const { mutateAsync: updateAppointment, isPending: isUpdating } =
     useUpdateAppointment();
@@ -143,6 +164,7 @@ export function useAppointmentCreateDialog(
       initialStartsAt,
       initialPatientId,
       timezone,
+      initialAiDraft,
     ),
   });
 
@@ -153,14 +175,35 @@ export function useAppointmentCreateDialog(
         initialStartsAt,
         initialPatientId,
         timezone,
+        initialAiDraft,
       ),
     );
-  }, [appointment, initialPatientId, initialStartsAt, reset, timezone]);
+  }, [
+    appointment,
+    initialAiDraft,
+    initialPatientId,
+    initialStartsAt,
+    reset,
+    timezone,
+  ]);
 
   const patientId = useWatch({ control, name: "patientId" }) ?? "";
   const rawTreatmentIds = useWatch({ control, name: "treatmentIds" });
   const treatmentIds = useMemo(() => rawTreatmentIds ?? [], [rawTreatmentIds]);
   const watchedStartsAt = useWatch({ control, name: "startsAt" });
+  const employeeId = useWatch({ control, name: "employeeId" }) ?? "";
+  const missingDraftFields = initialAiDraft
+    ? [
+        !patientId && APPOINTMENT_AI_COPY.missing.patient,
+        !employeeId && APPOINTMENT_AI_COPY.missing.employee,
+        treatmentIds.length === 0 && APPOINTMENT_AI_COPY.missing.treatment,
+        !watchedStartsAt && APPOINTMENT_AI_COPY.missing.date,
+        !timeSpecified && APPOINTMENT_AI_COPY.missing.time,
+      ].filter(Boolean)
+    : [];
+  const aiWarning = missingDraftFields.length
+    ? `${initialAiDraft?.warning ? `${initialAiDraft.warning} ` : ""}${APPOINTMENT_AI_COPY.warningIntro} ${missingDraftFields.join(", ")}.`
+    : (initialAiDraft?.warning ?? null);
 
   const showPastAppointmentWarning = useMemo(() => {
     if (!isEditing || !watchedStartsAt) {
@@ -212,13 +255,22 @@ export function useAppointmentCreateDialog(
         initialStartsAt,
         initialPatientId,
         timezone,
+        initialAiDraft,
       ),
     );
     setSlotsOpen(false);
     setSlots([]);
     setSlotSearchMode("asap");
     setInvalidLocalTime(false);
-  }, [reset, appointment, initialPatientId, initialStartsAt, timezone]);
+    setTimeSpecified(!initialAiDraft || Boolean(initialAiDraft.time));
+  }, [
+    reset,
+    appointment,
+    initialPatientId,
+    initialStartsAt,
+    timezone,
+    initialAiDraft,
+  ]);
 
   const changeSlotSearchMode = useCallback((mode: SlotSearchMode) => {
     setSlotSearchMode(mode);
@@ -294,6 +346,7 @@ export function useAppointmentCreateDialog(
   const selectSlot = useCallback(
     (date: Date) => {
       setValue("startsAt", date);
+      setTimeSpecified(true);
       setInvalidLocalTime(false);
       clearErrors("startsAt");
       setSlotsOpen(false);
@@ -333,6 +386,22 @@ export function useAppointmentCreateDialog(
   const onSubmit = handleSubmit(
     (data) => {
       clearErrors("root");
+
+      if (!data.startsAt || !timeSpecified) {
+        setError("startsAt", {
+          message: !data.startsAt
+            ? APPOINTMENT_AI_COPY.missing.date
+            : APPOINTMENT_AI_COPY.missing.time,
+        });
+        return;
+      }
+
+      if (initialAiDraft && data.treatmentIds.length === 0) {
+        setError("treatmentIds", {
+          message: "Selecciona un tratamiento antes de crear la cita.",
+        });
+        return;
+      }
 
       if (invalidLocalTime) {
         setError("startsAt", {
@@ -465,6 +534,9 @@ export function useAppointmentCreateDialog(
     handleSubmit: onSubmit,
     isEditing,
     showPastAppointmentWarning,
+    aiWarning,
+    timeSpecified,
+    markTimeSpecified: () => setTimeSpecified(true),
     markStartsAtInvalid,
     markStartsAtValid,
   };

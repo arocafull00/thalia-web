@@ -9,8 +9,11 @@ import { clinicWallFieldsToIso } from "@/lib/appointment-datetime";
 import type { ClinicInfo } from "@/lib/hooks/use-clinic-info";
 
 type NewAppointmentDatetimeFieldProps = {
-  value: Date;
+  value: Date | null;
+  timeSpecified?: boolean;
+  draftTime?: string | null;
   onChange: (value: Date) => void;
+  onTimeSpecified?: () => void;
   clinic?: ClinicInfo | null;
   onInvalidTime: () => void;
   onValidTime: () => void;
@@ -18,7 +21,10 @@ type NewAppointmentDatetimeFieldProps = {
 
 export default function NewAppointmentDatetimeField({
   value,
+  timeSpecified = true,
+  draftTime = null,
   onChange,
+  onTimeSpecified,
   clinic,
   onInvalidTime,
   onValidTime,
@@ -37,15 +43,19 @@ export default function NewAppointmentDatetimeField({
   const maxTime = clinic ? clinic.closing_time.substring(0, 5) : undefined;
 
   const handleDateChange = (nextDate: Date) => {
-    if (clinic) {
+    const hours =
+      value?.getHours() ?? (draftTime ? Number(draftTime.slice(0, 2)) : 0);
+    const minutes =
+      value?.getMinutes() ?? (draftTime ? Number(draftTime.slice(3, 5)) : 0);
+    if (clinic && (timeSpecified || draftTime)) {
       try {
         clinicWallFieldsToIso(
           {
             year: nextDate.getFullYear(),
             month: nextDate.getMonth() + 1,
             day: nextDate.getDate(),
-            hour: value.getHours(),
-            minute: value.getMinutes(),
+            hour: hours,
+            minute: minutes,
           },
           clinic.timezone,
         );
@@ -56,12 +66,13 @@ export default function NewAppointmentDatetimeField({
     }
 
     const next = new Date(nextDate);
-    next.setHours(value.getHours(), value.getMinutes(), 0, 0);
+    next.setHours(hours, minutes, 0, 0);
     onValidTime();
     onChange(next);
   };
 
   const handleTimeChange = (hours: number, minutes: number) => {
+    if (!value) return;
     if (clinic) {
       try {
         clinicWallFieldsToIso(
@@ -83,6 +94,7 @@ export default function NewAppointmentDatetimeField({
     const next = new Date(value);
     next.setHours(hours, minutes, 0, 0);
     onValidTime();
+    onTimeSpecified?.();
     onChange(next);
   };
 
@@ -109,6 +121,8 @@ export default function NewAppointmentDatetimeField({
         </span>
         <AppointmentTimeField
           value={value}
+          timeSpecified={timeSpecified}
+          displayTime={draftTime}
           min={minTime}
           max={maxTime}
           onChange={handleTimeChange}

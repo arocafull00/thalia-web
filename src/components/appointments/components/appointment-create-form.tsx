@@ -49,6 +49,10 @@ type AppointmentCreateFormProps = {
   onInvalidStartsAt: () => void;
   onValidStartsAt: () => void;
   showPastAppointmentWarning?: boolean;
+  aiWarning?: string | null;
+  timeSpecified?: boolean;
+  draftTime?: string | null;
+  onTimeSpecified?: () => void;
 };
 
 export default function AppointmentCreateForm({
@@ -75,6 +79,10 @@ export default function AppointmentCreateForm({
   onInvalidStartsAt,
   onValidStartsAt,
   showPastAppointmentWarning = false,
+  aiWarning = null,
+  timeSpecified = true,
+  draftTime = null,
+  onTimeSpecified,
 }: AppointmentCreateFormProps) {
   const canFindSlots = treatmentIds.length > 0;
 
@@ -102,6 +110,7 @@ export default function AppointmentCreateForm({
   return (
     <div className="mt-4 space-y-4">
       <AppDialogError message={errors.root?.message} />
+      {aiWarning ? <Notice tone="warning" message={aiWarning} /> : null}
       {showPastAppointmentWarning ? (
         <Notice
           tone="warning"
@@ -204,6 +213,9 @@ export default function AppointmentCreateForm({
             <NewAppointmentDatetimeField
               value={field.value}
               onChange={field.onChange}
+              timeSpecified={timeSpecified}
+              draftTime={draftTime}
+              onTimeSpecified={onTimeSpecified}
               clinic={clinic}
               onInvalidTime={onInvalidStartsAt}
               onValidTime={onValidStartsAt}

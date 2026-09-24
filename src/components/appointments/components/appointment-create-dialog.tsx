@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppointmentAiDraft } from "@/components/appointments/appointment-ai-types";
 import AppointmentCreateForm from "@/components/appointments/components/appointment-create-form";
 import { LoaderInline } from "@/components/loader/components/loader-inline";
 import AppDialog from "@/components/ui/app-dialog";
@@ -26,6 +27,7 @@ type AppointmentCreateDialogProps = {
   initialStartsAt?: Date | null;
   initialPatientId?: string | null;
   onViewDetail?: () => void;
+  initialAiDraft?: AppointmentAiDraft | null;
 };
 
 export default function AppointmentCreateDialog({
@@ -36,12 +38,14 @@ export default function AppointmentCreateDialog({
   initialStartsAt = null,
   initialPatientId = null,
   onViewDetail,
+  initialAiDraft = null,
 }: AppointmentCreateDialogProps) {
   const dialog = useAppointmentCreateDialog(
     () => onOpenChange(false),
     appointment,
     initialStartsAt,
     initialPatientId,
+    initialAiDraft,
   );
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -96,6 +100,10 @@ export default function AppointmentCreateDialog({
               onInvalidStartsAt={dialog.markStartsAtInvalid}
               onValidStartsAt={dialog.markStartsAtValid}
               showPastAppointmentWarning={dialog.showPastAppointmentWarning}
+              aiWarning={dialog.aiWarning}
+              timeSpecified={dialog.timeSpecified}
+              draftTime={initialAiDraft?.time}
+              onTimeSpecified={dialog.markTimeSpecified}
             />
           )}
         </div>
@@ -131,7 +139,9 @@ export default function AppointmentCreateDialog({
             title={
               dialog.isPending
                 ? APPOINTMENT_CREATE_COPY.actions.saving
-                : APPOINTMENT_CREATE_COPY.actions.save
+                : dialog.isEditing
+                  ? APPOINTMENT_CREATE_COPY.actions.save
+                  : APPOINTMENT_CREATE_COPY.actions.create
             }
             disabled={dialog.isPending || loading}
             testId="appointment-create-submit"

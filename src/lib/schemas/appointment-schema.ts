@@ -14,7 +14,7 @@ const appointmentCommonFieldsSchema = z.object({
 });
 
 export const appointmentFormSchema = appointmentCommonFieldsSchema.extend({
-  startsAt: z.date(),
+  startsAt: z.date().nullable(),
 });
 
 export const appointmentSchema = appointmentCommonFieldsSchema.extend({

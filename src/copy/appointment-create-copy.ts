@@ -21,6 +21,7 @@ export const APPOINTMENT_CREATE_COPY = {
     cancel: "Cancelar",
     viewDetail: "Ver detalle",
     save: "Guardar",
+    create: "Crear cita",
     saving: "Guardando...",
   },
   validation: {

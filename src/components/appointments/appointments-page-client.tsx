@@ -1,11 +1,16 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
+import type { AppointmentAiDraft } from "@/components/appointments/appointment-ai-types";
+import AppointmentAiDialog from "@/components/appointments/components/appointment-ai-dialog";
 import AppointmentCreateDialog from "@/components/appointments/components/appointment-create-dialog";
-import { formatAppointmentDateParam, getDefaultAppointmentDateRange } from "@/components/appointments/components/appointment-date-range";
+import {
+  formatAppointmentDateParam,
+  getDefaultAppointmentDateRange,
+} from "@/components/appointments/components/appointment-date-range";
 import AppointmentDeleteDialog from "@/components/appointments/components/appointment-delete-dialog";
 import AppointmentFilters from "@/components/appointments/components/appointment-filters";
 import AppointmentFiltersSheet from "@/components/appointments/components/appointment-filters-sheet";
@@ -22,9 +27,14 @@ import {
   PAGE_LIST_SKELETON_ROWS,
   SkeletonList,
 } from "@/components/ui/primitives/skeleton-list";
+import { APPOINTMENT_AI_COPY } from "@/copy/appointment-ai-copy";
 import { APPOINTMENTS_COPY } from "@/copy/appointments-copy";
 import { APPOINTMENTS_PAGE_SIZE } from "@/lib/appointment-pagination";
-import { useActiveClinicTimezone, useIsExternalProfessional } from "@/lib/hooks/use-active-clinic";
+import {
+  useActiveClinic,
+  useActiveClinicTimezone,
+  useIsExternalProfessional,
+} from "@/lib/hooks/use-active-clinic";
 import { useAppointmentsPage } from "@/lib/hooks/use-appointments-page";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 import { useTopbarActions } from "@/lib/hooks/use-topbar-actions";
@@ -58,6 +68,8 @@ export default function AppointmentsPageClient({
 }: AppointmentsPageClientProps) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [aiDraft, setAiDraft] = useState<AppointmentAiDraft | null>(null);
   const [editingAppointmentId, setEditingAppointmentId] = useState<
     string | null
   >(null);
@@ -66,8 +78,13 @@ export default function AppointmentsPageClient({
   const appointmentDelete = useAppointmentListDelete();
   const externalResponse = useExternalAppointmentResponse();
   const isExternalProfessional = useIsExternalProfessional();
+  const { platformRole } = useActiveClinic();
+  const canUseAi = platformRole === "owner" || platformRole === "admin";
   const timezone = useActiveClinicTimezone();
-  const defaultRange = useMemo(() => getDefaultAppointmentDateRange(timezone), [timezone]);
+  const defaultRange = useMemo(
+    () => getDefaultAppointmentDateRange(timezone),
+    [timezone],
+  );
   const filterDefaults = useMemo(
     () => ({
       // Vacío, y no `initialRange.employeeId`: al borrar un filtro de la URL,
@@ -143,14 +160,17 @@ export default function AppointmentsPageClient({
 
   const handleDialogOpenChange = (open: boolean) => {
     setDialogOpen(open);
+    if (!open) setAiDraft(null);
   };
 
   const handleOpenCreateDialog = () => {
+    setAiDraft(null);
     setEditingAppointmentId(null);
     setDialogOpen(true);
   };
 
   const handleEdit = (id: string) => {
+    setAiDraft(null);
     setEditingAppointmentId(id);
     setDialogOpen(true);
   };
@@ -198,6 +218,16 @@ export default function AppointmentsPageClient({
               onClick: handleOpenCreateDialog,
             },
           ]),
+      ...(canUseAi
+        ? [
+            {
+              title: APPOINTMENT_AI_COPY.trigger,
+              icon: Sparkles,
+              testId: "appointment-ai-trigger",
+              onClick: () => setAiDialogOpen(true),
+            },
+          ]
+        : []),
     ],
   });
 
@@ -262,9 +292,13 @@ export default function AppointmentsPageClient({
         ) : null}
       </PageCard>
       <AppointmentCreateDialog
+        key={
+          aiDraft ? JSON.stringify(aiDraft) : (editingAppointmentId ?? "create")
+        }
         open={dialogOpen}
         onOpenChange={handleDialogOpenChange}
         appointment={editingAppointment}
+        initialAiDraft={aiDraft}
         onViewDetail={
           editingAppointmentId
             ? () => {
@@ -273,6 +307,16 @@ export default function AppointmentsPageClient({
               }
             : undefined
         }
+      />
+      <AppointmentAiDialog
+        open={aiDialogOpen}
+        onOpenChange={setAiDialogOpen}
+        onDraft={(draft) => {
+          setAiDialogOpen(false);
+          setEditingAppointmentId(null);
+          setAiDraft(draft);
+          setDialogOpen(true);
+        }}
       />
       <AppointmentDeleteDialog
         open={Boolean(appointmentDelete.appointment)}

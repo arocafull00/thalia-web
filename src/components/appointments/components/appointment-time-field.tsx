@@ -7,7 +7,9 @@ function pad(value: number) {
 }
 
 type AppointmentTimeFieldProps = {
-  value: Date;
+  value: Date | null;
+  timeSpecified?: boolean;
+  displayTime?: string | null;
   min?: string;
   max?: string;
   onChange: (hours: number, minutes: number) => void;
@@ -15,6 +17,8 @@ type AppointmentTimeFieldProps = {
 
 export default function AppointmentTimeField({
   value,
+  timeSpecified = true,
+  displayTime = null,
   min,
   max,
   onChange,
@@ -32,7 +36,12 @@ export default function AppointmentTimeField({
   return (
     <Input
       type="time"
-      value={`${pad(value.getHours())}:${pad(value.getMinutes())}`}
+      value={
+        value && timeSpecified
+          ? `${pad(value.getHours())}:${pad(value.getMinutes())}`
+          : (displayTime ?? "")
+      }
+      disabled={!value}
       min={min}
       max={max}
       onChange={(event) => handleChange(event.target.value)}

@@ -73,6 +73,23 @@ export async function getPatients(
   return unwrapSupabaseList(data, error) as Patient[];
 }
 
+export async function getPatientsByName(
+  clinicId: string,
+  name: string,
+): Promise<Array<Pick<Patient, "id" | "full_name">>> {
+  const supabase = await createClient();
+  const search = name.trim().replace(/[%_]/g, "");
+  if (!search) return [];
+
+  const { data, error } = await supabase
+    .from("patients")
+    .select("id, full_name")
+    .eq("clinic_id", clinicId)
+    .ilike("full_name", `%${search}%`);
+
+  return unwrapSupabaseList(data, error);
+}
+
 export async function getPatient(patientId: string): Promise<Patient | null> {
   const supabase = await createClient();
   const { data, error } = await supabase

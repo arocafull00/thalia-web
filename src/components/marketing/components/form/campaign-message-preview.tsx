@@ -68,7 +68,7 @@ export default function CampaignMessagePreview({
               }
               className={
                 variant === "detail"
-                  ? "block h-auto w-full"
+                  ? "block max-h-80 w-full object-contain"
                   : "mb-2 max-h-64 w-full rounded-xl object-contain"
               }
             />

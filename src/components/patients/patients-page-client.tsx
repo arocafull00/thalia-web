@@ -4,37 +4,23 @@ import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
-import PatientCreateForm from "@/components/patients/components/form/patient-create-form";
+import PatientCreateDialog from "@/components/patients/components/form/patient-create-dialog";
 import PatientEditDialog from "@/components/patients/components/form/patient-edit-dialog";
 import PatientsFilters from "@/components/patients/components/list/patients-filters";
 import PatientsFiltersSheet from "@/components/patients/components/list/patients-filters-sheet";
 import PatientsTable from "@/components/patients/components/list/patients-table";
-import AppDialog from "@/components/ui/app-dialog";
-import AppDialogDescription from "@/components/ui/app-dialog-description";
-import AppDialogFooter from "@/components/ui/app-dialog-footer";
-import AppDialogHeader from "@/components/ui/app-dialog-header";
-import AppDialogTitle from "@/components/ui/app-dialog-title";
-import AppSheetContent from "@/components/ui/app-sheet-content";
-import { Button } from "@/components/ui/button";
 import PageCard from "@/components/ui/page-card";
 import PageEmptyState from "@/components/ui/page-empty-state";
-import { ActionButton } from "@/components/ui/primitives/action-button";
-import {
-  FORM_ACTION_ICONS,
-  FORM_ACTION_ICON_CLASS,
-} from "@/components/ui/primitives/form-action-icons";
 import { MobileFab } from "@/components/ui/primitives/mobile-fab";
 import { Notice } from "@/components/ui/primitives/notice";
 import {
   PAGE_LIST_SKELETON_ROWS,
   SkeletonList,
 } from "@/components/ui/primitives/skeleton-list";
-import { PATIENT_CREATE_COPY } from "@/copy/patient-create-copy";
 import { PATIENTS_COPY } from "@/copy/patients-copy";
 import { useActiveClinic } from "@/lib/hooks/use-active-clinic";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 import { usePatientAvatar } from "@/lib/hooks/use-patient-avatar";
-import { usePatientCreateDialog } from "@/lib/hooks/use-patient-create-dialog";
 import { usePatientsPage } from "@/lib/hooks/use-patients";
 import { useTopbarActions } from "@/lib/hooks/use-topbar-actions";
 import { useUrlFilters } from "@/lib/hooks/use-url-filters";
@@ -100,7 +86,6 @@ export default function PatientsPageClient({
     initialTotal,
     initialQuery,
   });
-  const dialog = usePatientCreateDialog(() => setDialogOpen(false));
 
   const editingPatient = useMemo(
     () => patients.patients.find((patient) => patient.id === editingPatientId),
@@ -114,15 +99,6 @@ export default function PatientsPageClient({
     !patients.error &&
     !hasActiveFilters &&
     patients.total === 0;
-
-  const handleDialogOpenChange = (nextOpen: boolean) => {
-    setDialogOpen(nextOpen);
-  };
-
-  const handleCancelCreate = () => {
-    dialog.reset();
-    setDialogOpen(false);
-  };
 
   const handleOpenFiltersSheet = () => {
     setSheetKey((key) => key + 1);
@@ -204,52 +180,7 @@ export default function PatientsPageClient({
         ) : null}
       </PageCard>
       {!isExternal ? (
-        <AppDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
-          <AppSheetContent>
-            <AppDialogHeader>
-              <AppDialogTitle>{PATIENT_CREATE_COPY.title}</AppDialogTitle>
-              <AppDialogDescription>
-                {PATIENT_CREATE_COPY.description}
-              </AppDialogDescription>
-            </AppDialogHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto px-1">
-              <PatientCreateForm
-                register={dialog.register}
-                control={dialog.control}
-                errors={dialog.errors}
-                avatarDisplayUri={dialog.avatarDisplayUri}
-                avatarInitials={dialog.avatarInitials}
-                avatarUploadPending={dialog.avatarUploadPending}
-                onAvatarFileSelected={dialog.onAvatarFileSelected}
-              />
-            </div>
-            <AppDialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleCancelCreate}
-                className="rounded-button px-3 py-1.5 text-sm"
-              >
-                <FORM_ACTION_ICONS.cancel
-                  className={FORM_ACTION_ICON_CLASS}
-                  aria-hidden="true"
-                />
-                {PATIENT_CREATE_COPY.actions.cancel}
-              </Button>
-              <ActionButton
-                icon={FORM_ACTION_ICONS.save}
-                title={
-                  dialog.isPending
-                    ? PATIENT_CREATE_COPY.actions.saving
-                    : PATIENT_CREATE_COPY.actions.save
-                }
-                disabled={dialog.isPending}
-                testId="patient-create-submit"
-                onClick={dialog.handleSubmit}
-              />
-            </AppDialogFooter>
-          </AppSheetContent>
-        </AppDialog>
+        <PatientCreateDialog open={dialogOpen} onOpenChange={setDialogOpen} />
       ) : null}
       {!isExternal && editingPatient ? (
         <PatientEditDialog

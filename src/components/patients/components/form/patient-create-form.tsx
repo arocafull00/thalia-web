@@ -11,6 +11,7 @@ import type { PatientFormValues } from "@/lib/hooks/use-patient-create-dialog";
 
 import NewPatientDateField from "../shared/new-patient-date-field";
 import PatientAvatarField from "../shared/patient-avatar-field";
+import PatientMarketingOptInField from "./patient-marketing-opt-in-field";
 
 const inputClassName =
   "w-full rounded-xl border border-border-field bg-surface px-3 py-2.5 text-sm outline-none ring-primary focus:ring-2";
@@ -35,7 +36,7 @@ export default function PatientCreateForm({
   onAvatarFileSelected,
 }: PatientCreateFormProps) {
   return (
-    <div className="mt-4 space-y-4">
+    <div className="mt-8 space-y-4">
       <AppDialogError message={errors.root?.message} />
       <PatientAvatarField
         displayUri={avatarDisplayUri}
@@ -130,22 +131,7 @@ export default function PatientCreateForm({
           <span className="text-sm text-danger">{errors.notes.message}</span>
         ) : null}
       </label>
-      <label className="flex items-start gap-3 rounded-xl border border-border-subtle p-3">
-        <input
-          {...register("marketing_opt_in")}
-          type="checkbox"
-          data-testid="patient-marketing-opt-in"
-          className="mt-0.5 size-4 shrink-0 accent-primary"
-        />
-        <span className="space-y-1">
-          <span className="block text-sm text-ink">
-            {PATIENT_CREATE_COPY.fields.marketingOptIn}
-          </span>
-          <span className="block text-xs text-ink-muted">
-            {PATIENT_CREATE_COPY.fields.marketingOptInHint}
-          </span>
-        </span>
-      </label>
+      <PatientMarketingOptInField register={register} />
     </div>
   );
 }

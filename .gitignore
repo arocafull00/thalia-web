@@ -56,8 +56,6 @@ yarn-error.log*
 next-env.d.ts
 
 certificates
-graphify-out/cost.json        
-graphify-out/cache/
 
 # local Codex and HyperFrames caches
 /.codex-worktrees/

@@ -45,11 +45,11 @@ Todo formulario con 2 o más campos usa **react-hook-form** (`useForm`) con **zo
 - El **hook** del formulario (`hooks/use-[feature].ts` o `src/lib/hooks/use-*-dialog.ts`) configura `useForm`, define `defaultValues`, expone `register`, `control`, `handleSubmit`, `formState.errors`, `reset` e `isPending`. Los campos que el usuario no rellena (p. ej. `clinic_id`) se omiten del schema de formulario con `.omit()` y se inyectan en el submit.
 - El **subcomponente de formulario** recibe `register`, `control` y `errors` por props; muestra errores de campo con `text-danger`. No recibe `value`/`onChange` por campo.
 - Inputs nativos (`input`, `textarea`) → `{...register("campo")}`.
-- Selects y desplegables → **nunca** `<select>` ni `<option>` nativos. Usa siempre `AppSearchableCombobox` de `@/components/ui/app-searchable-combobox` (envuelve el combobox de shadcn en `@/components/ui/combobox`). Con react-hook-form, usa `Controller`. Referencias: `src/components/patients/components/patient-image-uploader-form.tsx`, `src/components/appointments/components/appointment-status-select.tsx`, `src/components/patients/components/patient-gallery-filters.tsx`.
+- Selects y desplegables → **nunca** `<select>` ni `<option>` nativos. Usa siempre `AppSearchableCombobox` de `@/components/ui/app-searchable-combobox` (envuelve el combobox de shadcn en `@/components/ui/combobox`). Con react-hook-form, usa `Controller`. Referencias: `src/components/patients/components/gallery/patient-image-uploader-form.tsx`, `src/components/appointments/components/appointment-status-select.tsx`, `src/components/patients/components/gallery/patient-gallery-filters.tsx`.
 - Componentes custom (date pickers, combobox, multi-select) → `Controller` de react-hook-form.
 - Estado auxiliar de UI que no es un campo persistido (p. ej. texto de búsqueda en un picker) puede quedarse en `useState` aparte del formulario.
 - Errores de validación globales o de submit siguen usando `toast.error(...)` además de los mensajes inline por campo.
-- Referencia: `src/lib/hooks/use-patient-create-dialog.ts` + `src/components/patients/components/patient-create-form.tsx`.
+- Referencia: `src/lib/hooks/use-patient-create-dialog.ts` + `src/components/patients/components/form/patient-create-form.tsx`.
 
 ## Arquitectura de componentes: separación por capas
 
@@ -57,7 +57,7 @@ Todo componente que mezcle lógica de negocio con JSX debe dividirse en tres cap
 
 **1. Custom hook** (`hooks/use-[feature].ts`) — toda la lógica: estado, derivaciones, handlers, efectos de datos.
 **2. Subcomponentes** (`components/`) — JSX puro, solo props, sin lógica de negocio ni acceso directo a stores.
-**3. Page/contenedor** (`page.client.tsx`) — orquesta hook + subcomponentes, JSX mínimo, side effects de navegación en `useEffect`.
+**3. Page/contenedor** (`[dominio]-page-client.tsx`) — orquesta hook + subcomponentes, JSX mínimo, side effects de navegación en `useEffect`.
 
 ### Reglas concretas
 
@@ -71,7 +71,7 @@ Todo componente que mezcle lógica de negocio con JSX debe dividirse en tres cap
 
 ```
 components/[dominio]/[feature]/
-├── page.client.tsx
+├── [dominio]-page-client.tsx
 ├── hooks/
 │   └── use-[feature].ts
 ├── components/
@@ -265,11 +265,11 @@ Tras desplegar, recarga el schema cache de PostgREST si Studio no refleja el cam
 ## Estructura prevista
 
 - `app/` — rutas Next.js App Router
-- `components/` — UI por dominio (`ui/`, `auth/`, `dashboard/`, …)
-- `dal/` — capa DAL: queries y mutaciones de Supabase, una función por operación, organizadas por dominio
-- `lib/` — utilidades, helpers, cliente Supabase, schemas Zod
-- `stores/` — stores Zustand (estado global, sin acceso directo a Supabase)
-- `types/` — tipos generados de la base de datos (`database.types.ts`)
+- `src/components/` — UI por dominio (`ui/`, `auth/`, `dashboard/`, …)
+- `src/dal/` — capa DAL: queries y mutaciones de Supabase, una función por operación, organizadas por dominio
+- `src/lib/` — utilidades, helpers, cliente Supabase, schemas Zod
+- `src/stores/` — stores Zustand (estado global, sin acceso directo a Supabase)
+- `src/types/` — tipos de la base de datos (`database.types.ts`)
 
 ## Nunca setState en useEffect con dependencia circular
 

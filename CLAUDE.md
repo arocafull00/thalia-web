@@ -15,7 +15,7 @@ pnpm test:e2e       # Playwright; boots a local Supabase first
 pnpm validate:push  # typecheck + unit tests (what pre-push runs)
 ```
 
-There **is** a test suite: 16 Vitest files under `src/tests/` and 10 Playwright specs in `src/tests/e2e/`. E2E needs a local Supabase (`pnpm exec supabase start`, which needs Docker); `run-with-local-supabase.mjs` refuses to run without it.
+There **is** a test suite: Vitest under `src/tests/` and Playwright in `src/tests/e2e/`. E2E needs a local Supabase (`pnpm exec supabase start`, which needs Docker); `run-with-local-supabase.mjs` refuses to run without it.
 
 Git hooks: `pre-commit` runs `lint-staged`, `pre-push` runs `validate:push`. Type errors used to surface only at push time, which is why the pre-push hook exists — run `pnpm lint` and `pnpm typecheck` before calling anything done.
 
@@ -90,7 +90,7 @@ Server pagination, where it exists (`patient-files.dal.ts`, `patient-images.dal.
 
 ### Server seeding
 
-Several screens fetch their first page in the Server Component and hand it to the client as `initialX`, which `useServerSeed` injects into the store so the list paints without a client round-trip. The seed is keyed: if the filters in the URL do not match the ones the server used, it is discarded and the client refetches. Eight screens do this — keep the key in sync when adding filters.
+Several screens fetch their first page in the Server Component and hand it to the client as `initialX`, which `useServerSeed` injects into the store so the list paints without a client round-trip. The seed is keyed: if the filters in the URL do not match the ones the server used, it is discarded and the client refetches. Keep the key in sync when adding filters.
 
 ### Edge functions
 
